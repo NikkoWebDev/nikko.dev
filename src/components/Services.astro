@@ -98,7 +98,11 @@ const { lang = "es" } = Astro.props;
     box-shadow: var(--glass-shadow);
     position: relative;
     overflow: hidden;
-    transition: all 0.3s var(--ease);
+    transition:
+      transform 0.3s var(--ease),
+      border-color 0.3s var(--ease),
+      background-color 0.3s var(--ease),
+      box-shadow 0.3s var(--ease);
   }
 
   .serv-card::before {
@@ -172,7 +176,9 @@ const { lang = "es" } = Astro.props;
     border: 1px solid var(--line);
     color: var(--white);
     backdrop-filter: blur(8px);
-    transition: all 0.2s var(--ease);
+    transition:
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease);
   }
 
   .tag:hover {

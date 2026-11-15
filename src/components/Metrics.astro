@@ -142,7 +142,10 @@ const { lang = "es" } = Astro.props;
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-shadow);
-    transition: all 0.3s var(--ease);
+    transition:
+      transform 0.3s var(--ease),
+      border-color 0.3s var(--ease),
+      box-shadow 0.3s var(--ease);
     display: flex;
     flex-direction: column;
     gap: 10px;

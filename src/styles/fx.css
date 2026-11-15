@@ -227,13 +227,41 @@ body::before, body::after { display: none; }
 
 ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--fx-b), var(--fx-a)); }
 
-/* ── 4. Transiciones entre páginas ── */
+/* ── 4. Transiciones entre páginas y cambios de tema ── */
 @view-transition { navigation: auto; }
 
 .navbar { view-transition-name: fx-nav; }
 
 ::view-transition-old(root) { animation: fx-out 0.28s var(--ease) both; }
-::view-transition-new(root) { animation: fx-in 0.5s var(--ease) both; }
+::view-transition-new(root) { animation: fx-in 0.38s var(--ease) both; }
+
+/* Animación radial / ripple en cambio de tema */
+html.theme-transitioning::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  animation: theme-ripple 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  z-index: 9999;
+}
+
+@keyframes theme-ripple {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+}
+
+/* Transición fallback cuando View Transitions no esté soportada */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, fill 0.3s ease !important;
+}
 
 @keyframes fx-out { to { opacity: 0; transform: translateY(-8px) scale(0.995); filter: blur(4px); } }
 @keyframes fx-in  { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }

@@ -24,8 +24,8 @@
   --amber: #F59E0B;
   --violet: #8B5CF6;
   --white: #0F172A; /* Text main */
-  --muted: #64748B; /* Text muted */
-  --text-dim: #94A3B8;
+  --muted: #475569; /* Text muted - WCAG AA compliant */
+  --text-dim: #64748B; /* Text dim - WCAG AA compliant on light backgrounds */
 
   /* Borders & Glass Reflexes */
   --line: rgba(15, 23, 42, 0.08);
@@ -411,7 +411,10 @@ h2.display-sm {
   font-size: 1rem;
   font-weight: 700;
   color: var(--muted);
-  transition: all 0.2s var(--ease-bounce);
+  transition:
+    color 0.2s var(--ease),
+    background-color 0.2s var(--ease),
+    transform 0.2s var(--ease-bounce);
   cursor: default;
   position: relative;
 }
@@ -432,7 +435,12 @@ h2.display-sm {
   border-radius: var(--radius-full);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s var(--ease-out);
+  transition:
+    transform 0.2s var(--ease-out),
+    filter 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
   font-size: 0.92rem;
   white-space: nowrap;
   text-decoration: none;
@@ -509,7 +517,10 @@ h2.display-sm {
   box-shadow: var(--glass-shadow);
   position: relative;
   overflow: hidden;
-  transition: all 0.3s var(--ease);
+  transition:
+    transform 0.3s var(--ease),
+    border-color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
 }
 
 .card::before {

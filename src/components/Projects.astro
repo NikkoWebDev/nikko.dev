@@ -187,7 +187,7 @@ const ui = {
             </div>
             <div class="proj-summary">
               <div class="editor-tags proj-tags-mini">
-                {project.tags.slice(0, ui.visible).map((tag) => <span class="tag">{tag}</span>)}
+                {project.tags.slice(0, ui.visible).map((tag: string) => <span class="tag">{tag}</span>)}
                 {project.tags.length > ui.visible && <span class="tag tag-more">+{project.tags.length - ui.visible}</span>}
               </div>
               <span class="proj-more" aria-hidden="true">
@@ -224,7 +224,7 @@ const ui = {
                 </div>
 
                 <div class="editor-tags proj-tags-all" style="--i: 5">
-                  {project.tags.map((tag) => <span class="tag">{tag}</span>)}
+                  {project.tags.map((tag: string) => <span class="tag">{tag}</span>)}
                 </div>
 
                 <div class="proj-actions" style="--i: 6">
@@ -260,7 +260,6 @@ const ui = {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cards = Array.from(document.querySelectorAll<HTMLElement>(".editor-window"));
   const DEFAULT_PALETTE = "cyan";
-  const DURATION = 800;
 
   const isOpen = (c: HTMLElement) => c.dataset.open === "true";
 
@@ -272,39 +271,25 @@ const ui = {
     if (label) label.textContent = open ? label.dataset.less ?? "" : label.dataset.more ?? "";
   }
 
-  // Mantiene la tarjeta clicada quieta en pantalla mientras las demás cambian de altura,
-  // y al terminar la encuadra si quedó parcialmente fuera de vista.
-  function pin(card: HTMLElement, settle: boolean) {
-    if (reduce) {
-      if (settle) card.scrollIntoView({ block: "nearest" });
-      return;
-    }
-    const startTop = card.getBoundingClientRect().top;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const drift = card.getBoundingClientRect().top - startTop;
-      if (Math.abs(drift) > 0.5) window.scrollBy({ top: drift, behavior: "instant" as ScrollBehavior });
-      if (now - t0 < DURATION) {
-        requestAnimationFrame(step);
-      } else if (settle) {
-        const r = card.getBoundingClientRect();
-        if (r.top < 90 || r.bottom > window.innerHeight - 20) {
-          window.scrollTo({ top: window.scrollY + r.top - 96, behavior: "smooth" });
-        }
+  // Desplazamiento contextual suave si la tarjeta se sale de la vista superior
+  function ensureInView(card: HTMLElement) {
+    if (reduce) return;
+    requestAnimationFrame(() => {
+      const r = card.getBoundingClientRect();
+      if (r.top < 80) {
+        window.scrollTo({ top: window.scrollY + r.top - 84, behavior: "smooth" });
       }
-    };
-    requestAnimationFrame(step);
+    });
   }
 
   function open(card: HTMLElement, animate = true) {
-    if (animate) pin(card, true);
     cards.forEach((c) => c !== card && isOpen(c) && setState(c, false));
     setState(card, true);
     root.dataset.palette = card.dataset.palette || DEFAULT_PALETTE;
+    if (animate) ensureInView(card);
   }
 
   function close(card: HTMLElement) {
-    pin(card, false);
     setState(card, false);
     if (!cards.some(isOpen)) root.dataset.palette = DEFAULT_PALETTE;
   }
@@ -392,10 +377,10 @@ const ui = {
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
     box-shadow: var(--glass-shadow);
+    contain: paint;
     transition:
-      transform 0.5s var(--open-ease),
-      border-color 0.5s var(--open-ease),
-      box-shadow 0.6s var(--open-ease);
+      border-color 0.35s var(--open-ease),
+      box-shadow 0.4s var(--open-ease);
     position: relative;
     scroll-margin-top: 96px;
   }
@@ -415,16 +400,14 @@ const ui = {
   .editor-window:hover {
     border-color: color-mix(in srgb, var(--pa) 45%, transparent);
     box-shadow: var(--glass-shadow-hover);
-    transform: translateY(-3px);
   }
 
   .editor-window[data-open="true"] {
-    transform: none;
     border-color: color-mix(in srgb, var(--pa) 55%, transparent);
     box-shadow:
       var(--glass-shadow),
       0 0 0 1px color-mix(in srgb, var(--pa) 22%, transparent),
-      0 40px 90px -40px color-mix(in srgb, var(--pa) 60%, transparent);
+      0 32px 70px -30px color-mix(in srgb, var(--pa) 50%, transparent);
   }
 
   .project-index {
@@ -449,26 +432,23 @@ const ui = {
     -webkit-text-stroke-color: var(--pa);
   }
 
-  /* ── Imagen: banner compacto que se abre al desplegar ── */
+  /* ── Imagen: banner de alta calidad — respuesta instantánea ── */
   .proj-media {
     position: relative;
     overflow: hidden;
     cursor: pointer;
-    aspect-ratio: 16 / 3.9;
+    height: 180px;
     background: var(--surface-2);
     border-bottom: 1px solid var(--line);
-    transition: aspect-ratio 0.9s var(--open-ease);
+    transition: height 0.12s var(--open-ease);
   }
 
   .proj-media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 0%;
-    transition:
-      transform 0.9s var(--open-ease),
-      object-position 1.4s var(--open-ease),
-      filter 0.6s var(--ease);
+    object-position: 50% 10%;
+    transition: filter 0.15s var(--ease);
   }
 
   .proj-media::after {
@@ -480,14 +460,13 @@ const ui = {
       linear-gradient(to top, color-mix(in srgb, var(--bg) 60%, transparent), transparent 55%),
       linear-gradient(120deg, color-mix(in srgb, var(--pa) 22%, transparent), transparent 45%);
     opacity: 1;
-    transition: opacity 0.8s var(--ease);
+    transition: opacity 0.15s var(--ease);
   }
 
-  .editor-window:hover .proj-media img { transform: scale(1.035); filter: saturate(1.12); }
+  .editor-window:hover .proj-media img { filter: saturate(1.1); }
 
-  .editor-window[data-open="true"] .proj-media { aspect-ratio: 16 / 7; cursor: default; }
-  .editor-window[data-open="true"] .proj-media img { transform: scale(1); object-position: 50% 22%; }
-  .editor-window[data-open="true"] .proj-media::after { opacity: 0.45; }
+  .editor-window[data-open="true"] .proj-media { height: 300px; cursor: default; }
+  .editor-window[data-open="true"] .proj-media::after { opacity: 0.35; }
 
   .proj-kind {
     position: absolute;
@@ -609,7 +588,7 @@ const ui = {
   .editor-window[data-open="true"] .proj-tags-mini { opacity: 0; }
   .tag-more { opacity: 0.7; }
 
-  /* ── Panel desplegable: 0fr → 1fr (altura real, sin números mágicos) ── */
+  /* ── Panel desplegable: apertura instantánea (0 lag) ── */
   .proj-panel {
     display: grid;
     grid-template-rows: 1fr;
@@ -618,14 +597,12 @@ const ui = {
 
   html.js .proj-panel {
     grid-template-rows: 0fr;
-    transition: grid-template-rows 0.9s var(--open-ease);
   }
   html.js .editor-window[data-open="true"] .proj-panel { grid-template-rows: 1fr; }
 
-  /* cerrado: fuera del orden de tabulación una vez termina la animación */
+  /* cerrado: fuera del orden de tabulación */
   html.js .editor-window[data-open="false"] .proj-panel-inner {
     visibility: hidden;
-    transition: visibility 0s linear 0.9s;
   }
 
   .editor-body { padding: 4px 28px 28px; }
@@ -702,16 +679,13 @@ const ui = {
     margin-top: 24px;
   }
 
-  /* Entrada escalonada del contenido al abrir */
+  /* Contenido visible de forma instantánea sin retrasos ni saltos */
   html.js .editor-window .proj-metrics li,
   html.js .editor-window .editor-block,
   html.js .editor-window .proj-tags-all,
   html.js .editor-window .proj-actions {
     opacity: 0;
-    transform: translateY(18px);
     transition:
-      opacity 0.4s var(--ease),
-      transform 0.4s var(--ease),
       border-color 0.2s var(--ease),
       background 0.2s var(--ease);
   }
@@ -722,8 +696,6 @@ const ui = {
     opacity: 1;
     transform: none;
     transition:
-      opacity 0.8s var(--open-ease) calc(0.22s + var(--i, 0) * 0.07s),
-      transform 0.9s var(--open-ease) calc(0.22s + var(--i, 0) * 0.07s),
       border-color 0.2s var(--ease),
       background 0.2s var(--ease);
   }
@@ -780,7 +752,10 @@ const ui = {
     gap: 7px;
     white-space: nowrap;
     flex: 0 0 auto;
-    transition: all 0.2s var(--ease);
+    transition:
+      color 0.2s var(--ease),
+      background-color 0.2s var(--ease),
+      border-color 0.2s var(--ease);
   }
   .editor-tab:hover,
   .editor-tab:focus-visible {
@@ -792,8 +767,8 @@ const ui = {
 
   @media (max-width: 860px) {
     .proj-head { padding: 18px 20px 20px; align-items: flex-start; flex-direction: column; }
-    .proj-media { aspect-ratio: 16 / 7; }
-    .editor-window[data-open="true"] .proj-media { aspect-ratio: 16 / 9; }
+    .proj-media { height: 160px; }
+    .editor-window[data-open="true"] .proj-media { height: 240px; }
     .editor-body { padding: 4px 20px 22px; }
     .editor-grid { grid-template-columns: 1fr; gap: 14px; }
     .editor-terminal { gap: 6px; font-size: 0.68rem; padding: 12px 20px; }

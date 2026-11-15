@@ -322,11 +322,15 @@ const { lang = "es" } = Astro.props;
 <script>
   import { track } from '../lib/analytics';
 
-  // Language toggle — navigate between ES/EN versions
+  // Language toggle — navigate between ES/EN versions with cinematic fade transition
   document.getElementById('langToggle')?.addEventListener('click', () => {
     const currentLang = window.location.pathname.startsWith('/en') ? 'en' : 'es';
     const target = currentLang === 'es' ? 'en' : 'es';
     track('lang_toggle', { target });
+
+    const btn = document.getElementById('langToggle');
+    if (btn) btn.style.transform = 'scale(0.92)';
+
     const texts = document.querySelectorAll('.lang-text');
     const [es, en] = texts;
     if (currentLang === 'es') {
@@ -336,9 +340,20 @@ const { lang = "es" } = Astro.props;
       en.classList.add('inactive');
       es.classList.remove('inactive');
     }
-    setTimeout(() => {
-      window.location.href = currentLang === 'es' ? '/en' : '/';
-    }, 150);
+
+    const nextUrl = currentLang === 'es' ? '/en' : '/';
+
+    if ('startViewTransition' in document && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      (document as any).startViewTransition(() => {
+        window.location.href = nextUrl;
+      });
+    } else {
+      document.body.style.transition = 'opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1)';
+      document.body.style.opacity = '0';
+      setTimeout(() => {
+        window.location.href = nextUrl;
+      }, 180);
+    }
   });
 
   // Mobile menu
@@ -377,7 +392,7 @@ const { lang = "es" } = Astro.props;
     });
   })();
 
-  // Theme toggle — alterna claro/oscuro, persiste y mantiene el estado accesible
+  // Theme toggle — alterna claro/oscuro con View Transitions API si está disponible
   (() => {
     const btn = document.getElementById('themeToggle');
     const html = document.documentElement;
@@ -394,19 +409,44 @@ const { lang = "es" } = Astro.props;
       if (meta) meta.setAttribute('content', isDark ? '#040816' : '#F0FDF6');
     };
 
-    const apply = (theme) => {
-      html.classList.toggle('dark', theme === 'dark');
-      html.classList.toggle('light', theme === 'light');
-      html.dataset.theme = theme;
+    const updateDOM = (next: 'dark' | 'light') => {
+      html.classList.toggle('dark', next === 'dark');
+      html.classList.toggle('light', next === 'light');
+      html.dataset.theme = next;
       sync();
+    };
+
+    const apply = (next: 'dark' | 'light') => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Transición circular orgánica / ripple con View Transitions
+      if (!reduceMotion && 'startViewTransition' in document) {
+        document.documentElement.classList.add('theme-transitioning');
+        const transition = (document as any).startViewTransition(() => {
+          updateDOM(next);
+        });
+        transition.finished.finally(() => {
+          document.documentElement.classList.remove('theme-transitioning');
+        });
+      } else {
+        html.classList.add('theme-switching');
+        updateDOM(next);
+        setTimeout(() => html.classList.remove('theme-switching'), 350);
+      }
     };
 
     sync();
 
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e: MouseEvent) => {
       const next = current() === 'dark' ? 'light' : 'dark';
+      // Guarda posición para el origen del ripple si se usa clip-path
+      const rect = btn.getBoundingClientRect();
+      const x = e.clientX || rect.left + rect.width / 2;
+      const y = e.clientY || rect.top + rect.height / 2;
+      html.style.setProperty('--theme-x', `${x}px`);
+      html.style.setProperty('--theme-y', `${y}px`);
+      
       apply(next);
-      try { localStorage.setItem('nikkodev-theme', next); } catch (e) {}
+      try { localStorage.setItem('nikkodev-theme', next); } catch (err) {}
     });
 
     // Mientras el usuario no elija manualmente, seguimos la preferencia del sistema
@@ -416,7 +456,6 @@ const { lang = "es" } = Astro.props;
       try { stored = localStorage.getItem('nikkodev-theme'); } catch (err) {}
       if (!stored) apply(e.matches ? 'dark' : 'light');
     };
-    if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
-    else if (mq.addListener) mq.addListener(onSystemChange);
+    mq.addEventListener('change', onSystemChange);
   })();
 </script>

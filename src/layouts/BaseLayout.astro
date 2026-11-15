@@ -372,7 +372,7 @@ const jsonLd = {
       // Dispara scroll_25/50/75/100 una sola vez cada uno, reusando el
       // mismo listener de scroll del progress bar (sin duplicar lógica).
       const depthFired = new Set();
-      const checkDepth = (progress) => {
+      const checkDepth = (progress: number) => {
         [25, 50, 75, 100].forEach((mark) => {
           if (progress >= mark && !depthFired.has(mark)) {
             depthFired.add(mark);
@@ -398,7 +398,7 @@ const jsonLd = {
     (() => {
       const el = document.getElementById('sbTime');
       if (!el) return;
-      const pad = (n) => String(n).padStart(2, '0');
+      const pad = (n: number) => String(n).padStart(2, '0');
       const tick = () => {
         const d = new Date();
         el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
